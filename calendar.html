@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense Tracker - Calendar</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#f9f9f9; }
+    header {
+      background:#007bff; color:white; padding:15px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    header nav button {
+      margin-left:8px; padding:6px 12px; border:none;
+      border-radius:6px; background:white; color:#007bff; cursor:pointer; font-weight:bold;
+    }
+    .container { max-width:900px; margin:20px auto; background:white; padding:20px; border-radius:10px; }
+    .calendar-header { display:flex; justify-content:space-between; align-items:center; margin:10px 0; }
+    .calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+    .calendar div { padding:15px; text-align:center; border:1px solid #ddd; border-radius:6px; cursor:pointer; background:#f4f4f4; }
+    .today { background:#007bff; color:white; font-weight:bold; }
+    .has-expense { background:#ffe0b2; }
+    .day-expenses { margin-top:15px; padding:10px; background:#fafafa; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>💸 Expense Tracker - Calendar</div>
+    <nav>
+      <button onclick="location.href='charts.html'">📊 Charts</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="calendar-header">
+      <button onclick="prevMonth()">◀ Prev</button>
+      <h3 id="calendarTitle"></h3>
+      <button onclick="nextMonth()">Next ▶</button>
+    </div>
+    <div class="calendar" id="calendar"></div>
+    <div class="day-expenses" id="dayExpenses"><em>Select a date to view expenses</em></div>
+  </div>
+
+  <script>
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+    let currentDate = new Date();
+    let currentMonth = currentDate.getMonth();
+    let currentYear = currentDate.getFullYear();
+
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    function renderCalendar(year, month){
+      const calendar = document.getElementById("calendar");
+      calendar.innerHTML="";
+      document.getElementById("calendarTitle").innerText = `${monthNames[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+
+      for(let i=0;i<firstDay.getDay();i++){ calendar.appendChild(document.createElement("div")); }
+
+      for(let d=1; d<=lastDay.getDate(); d++){
+        const dateStr = new Date(year, month, d).toLocaleDateString("en-CA");
+        const cell = document.createElement("div");
+        cell.innerText = d;
+
+        const today = new Date();
+        if(d===today.getDate() && month===today.getMonth() && year===today.getFullYear()) cell.classList.add("today");
+
+        if(expenses.some(e=>e.date===dateStr)) cell.classList.add("has-expense");
+
+        cell.onclick = ()=>showDayExpenses(dateStr);
+        calendar.appendChild(cell);
+      }
+    }
+
+    function showDayExpenses(dateStr){
+      const list = expenses.filter(e=>e.date===dateStr);
+      const box = document.getElementById("dayExpenses");
+      box.innerHTML = `<strong>${dateStr}</strong><br>`;
+      if(list.length===0) box.innerHTML += "<em>No expenses</em>";
+      else box.innerHTML += "<ul>" + list.map(e=>`<li>${e.category}: ₹${e.amount} (${e.note||"-"})</li>`).join("") + "</ul>";
+    }
+
+    function prevMonth(){ currentMonth--; if(currentMonth<0){ currentMonth=11; currentYear--; } renderCalendar(currentYear,currentMonth); }
+    function nextMonth(){ currentMonth++; if(currentMonth>11){ currentMonth=0; currentYear++; } renderCalendar(currentYear,currentMonth); }
+
+    renderCalendar(currentYear,currentMonth);
+  </script>
+</body>
+</html>

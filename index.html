@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense Tracker - Home</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f9;
+      margin: 0; padding: 0;
+      text-align: center;
+    }
+    header {
+      background: #007bff;
+      padding: 15px;
+      color: white;
+      font-size: 1.5em;
+    }
+    .container {
+      max-width: 800px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    a {
+      display: inline-block;
+      margin: 15px;
+      padding: 15px 30px;
+      text-decoration: none;
+      background: #007bff;
+      color: white;
+      border-radius: 8px;
+      font-size: 1.2em;
+    }
+    a:hover { background: #0056b3; }
+    .budget-box {
+      padding: 15px;
+      border:1px solid #ccc;
+      border-radius:8px;
+      background:#f1f8ff;
+      margin:20px 0;
+      text-align:left;
+    }
+    .budget-progress {
+      height: 20px;
+      background: #eee;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .budget-fill {
+      height: 100%;
+      background: #28a745;
+      width: 0%;
+      text-align: right;
+      color: white;
+      font-weight: bold;
+      padding-right: 5px;
+    }
+    .budget-warning { color:#d9534f; font-weight:bold; margin-top:5px; }
+
+    .form-box {
+      margin:20px 0;
+      text-align:left;
+      border:1px solid #ccc;
+      border-radius:8px;
+      padding:15px;
+      background:#fff8f0;
+    }
+    label { display:block; margin:10px 0 5px; }
+    input, select {
+      padding:8px;
+      width:95%;
+      border-radius:6px;
+      border:1px solid #ccc;
+    }
+    button {
+      margin-top:10px;
+      padding:8px 15px;
+      border:none;
+      background:#007bff;
+      color:white;
+      border-radius:6px;
+      cursor:pointer;
+    }
+    button:hover { background:#0056b3; }
+
+    ul { list-style:none; padding:0; text-align:left; }
+    li { margin:5px 0; padding:5px; background:#f9f9f9; border-radius:5px; }
+  </style>
+</head>
+<body>
+
+<header>💸 Student Expense Tracker</header>
+
+<div class="container">
+  <h2>Welcome!</h2>
+  <p>Select a section below:</p>
+  <a href="calendar.html">📅 Calendar View</a>
+  <a href="charts.html">📊 Charts & Graphs</a>
+
+  <!--default budget-->
+  <div class="budget-box">
+    <label><strong>🎯 Monthly Budget:</strong></label>
+    <input type="number" id="budgetInput">
+    <button onclick="setBudget()">Set</button>
+
+    <div id="budgetInfo"></div>
+    <div class="budget-progress">
+      <div class="budget-fill" id="budgetFill">0%</div>
+    </div>
+    <div id="budgetWarning" class="budget-warning"></div>
+    <div id="totalSpent" style="margin-top:8px; font-weight:bold;"></div>
+  </div>
+
+  <!-- Expense Form -->
+  <div class="form-box">
+    <h3>Add Expense</h3>
+    <label>Amount (₹):</label>
+    <input type="number" id="amount">
+    
+    <label>Category:</label>
+    <select id="category">
+      <option value="Travel">Travel</option>
+      <option value="Food">Food</option>
+      <option value="Canteen">Canteen</option>
+      <option value="Shopping">Shopping</option>
+      <option value="Other">Other</option>
+    </select>
+    
+    <label>Note:</label>
+    <input type="text" id="note" placeholder="(optional)">
+    
+    <button onclick="addExpense()">Add Expense</button>
+  </div>
+
+  <!-- Expense List -->
+  <div>
+    <h3>Expenses</h3>
+    <ul id="expenseList"></ul>
+  </div>
+
+</div>
+
+<script>
+  let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+  let budget = JSON.parse(localStorage.getItem("budget")) || 5000;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("budgetInput").value = budget;
+    updateBudget();
+  });
+
+  function addExpense() {
+    const amt = document.getElementById("amount").value;
+    const cat = document.getElementById("category").value;
+    const note = document.getElementById("note").value;
+
+    if(!amt) return alert("Enter amount");
+
+    const exp = {
+      amount: +amt,
+      category: cat,
+      note: note,
+      date: new Date().toLocaleDateString("en-CA")
+    };
+
+    expenses.push(exp);
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+
+    document.getElementById("amount").value="";
+    document.getElementById("note").value="";
+
+    updateBudget();
+  }
+
+  function setBudget() {
+    const val = document.getElementById("budgetInput").value;
+    if(val) {
+      budget = Number(val);
+      localStorage.setItem("budget", budget);
+      updateBudget();
+    }
+  }
+
+  function updateBudget() {
+    const total = expenses.reduce((sum,e)=>sum+e.amount,0);
+    const fill = document.getElementById("budgetFill");
+    const info = document.getElementById("budgetInfo");
+    const warn = document.getElementById("budgetWarning");
+
+    info.innerText = `Default Suggested: ₹5000 | Your Budget: ₹${budget}`;
+    const percent = Math.min((total/budget)*100,100);
+    fill.style.width = percent + "%";
+    fill.innerText = percent.toFixed(0) + "%";
+
+    warn.innerText = total >= 0.8*budget ? "⚠️ Warning: You have used 80% of your budget!" : "";
+
+    document.getElementById("totalSpent").innerText = `Total Spent: ₹${total}`;
+    renderExpenseList();
+  }
+
+  function renderExpenseList() {
+    const list = document.getElementById("expenseList");
+    list.innerHTML="";
+    expenses.forEach(e=>{
+      let li = document.createElement("li");
+      li.innerHTML = `${e.date} - ${e.category} (${e.note||"-"}) <b>₹${e.amount}</b>`;
+      list.appendChild(li);
+    });
+  }
+</script>
+
+</body>
+</html>
